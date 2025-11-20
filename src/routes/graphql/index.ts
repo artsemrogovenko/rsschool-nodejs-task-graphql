@@ -170,32 +170,32 @@ const QueryType = new GraphQLObjectType<unknown, GraphQLContext>({
     },
 
     post: {
-      type: new GraphQLNonNull(PostType),
+      type: PostType,
       args: {
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.post.findUnique({ where: { id: args.id } });
+        return await prisma.post.findUnique({ where: { id: args.id } })|| null;
       },
     },
 
     user: {
-      type: new GraphQLNonNull(UserType),
+      type:  UserType ,
       args: {
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.user.findUnique({ where: { id: args.id } });
+        return await prisma.user.findUnique({ where: { id: args.id } })|| null;
       },
     },
 
     profile: {
-      type: new GraphQLNonNull(ProfileType),
+      type: ProfileType,
       args: {
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.profile.findUnique({ where: { id: args.id } });
+        return await prisma.profile.findUnique({ where: { id: args.id } })|| null;
       },
     },
   }),
