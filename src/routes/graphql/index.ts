@@ -4,11 +4,14 @@ import {
   graphql,
   GraphQLID,
   GraphQLObjectType,
-  GraphQLString, GraphQLNonNull,
+  GraphQLString,
+  GraphQLNonNull,
   GraphQLFloat,
   GraphQLList,
   GraphQLInt,
-  GraphQLBoolean, GraphQLEnumType
+  GraphQLBoolean,
+  GraphQLEnumType,
+  GraphQLSchema,
 } from 'graphql';
 import type { PrismaClient } from '@prisma/client';
 
@@ -25,7 +28,14 @@ const plugin: FastifyPluginAsyncTypebox = async (fastify) => {
       },
     },
     async handler(req) {
-      // return graphql();
+      const result = await graphql({
+        schema,
+        source: req.body.query,
+        variableValues: req.body.variables,
+        contextValue: { prisma },
+      });
+      // console.log(result);
+      return result;
     },
   });
 };
@@ -103,7 +113,7 @@ export const MemberTypeIdType = new GraphQLEnumType({
 export const MemberType = new GraphQLObjectType<Member, GraphQLContext>({
   name: 'Member',
   fields: () => ({
-    id: { type: new GraphQLNonNull(MemberTypeIdType) },
+    id: { type: new GraphQLNonNull(GraphQLID) },
     discount: { type: new GraphQLNonNull(GraphQLFloat) },
     postsLimitPerMonth: { type: new GraphQLNonNull(GraphQLInt) },
   }),
@@ -112,9 +122,45 @@ export const MemberType = new GraphQLObjectType<Member, GraphQLContext>({
 export const PostType = new GraphQLObjectType<Post, GraphQLContext>({
   name: 'Post',
   fields: () => ({
-    id: { type: new GraphQLNonNull(MemberTypeIdType) },
+    id: { type: new GraphQLNonNull(GraphQLID) },
     title: { type: new GraphQLNonNull(GraphQLString) },
     content: { type: new GraphQLNonNull(GraphQLString) },
   }),
 });
- 
+
+const QueryType = new GraphQLObjectType<unknown, GraphQLContext>({
+  name: 'Query',
+  fields: () => ({
+    memberTypes: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(MemberType))),
+      resolve: async (_src, _args, { prisma }) => {
+        return prisma.memberType.findMany();
+      },
+    },
+
+    posts: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(PostType))),
+      resolve: async (_src, _args, { prisma }) => {
+        return prisma.post.findMany();
+      },
+    },
+
+    users: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(UserType))),
+      resolve: async (_src, _args, { prisma }) => {
+        return prisma.user.findMany();
+      },
+    },
+
+    profiles: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(ProfileType))),
+      resolve: async (_src, _args, { prisma }) => {
+        return prisma.profile.findMany();
+      },
+    },
+  }),
+});
+
+const schema = new GraphQLSchema({
+  query: QueryType,
+});
