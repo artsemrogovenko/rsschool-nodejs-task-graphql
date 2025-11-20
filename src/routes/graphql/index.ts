@@ -86,7 +86,22 @@ export const UserType = new GraphQLObjectType<User, GraphQLContext>({
     id: { type: new GraphQLNonNull(UUIDType) },
     name: { type: new GraphQLNonNull(GraphQLString) },
     balance: { type: new GraphQLNonNull(GraphQLFloat) },
-    profile: { type: ProfileType },
+    profile: {
+      type: ProfileType,
+      resolve: async (src, _, { prisma }) => {
+        return prisma.profile.findUnique({
+          where: { userId: src.id },
+        });
+      },
+    },
+    posts: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(PostType))),
+      resolve: async (src, _, { prisma }) => {
+        return prisma.post.findMany({
+          where: { authorId: src.id },
+        });
+      },
+    },
     userSubscribedTo: { type: new GraphQLNonNull(new GraphQLList(UserType)) },
     subscribedToUser: { type: new GraphQLNonNull(new GraphQLList(UserType)) },
   }),
@@ -98,7 +113,12 @@ export const ProfileType = new GraphQLObjectType<Profile, GraphQLContext>({
     id: { type: new GraphQLNonNull(UUIDType) },
     isMale: { type: new GraphQLNonNull(GraphQLBoolean) },
     yearOfBirth: { type: new GraphQLNonNull(GraphQLInt) },
-    memberType: { type: new GraphQLNonNull(MemberType) },
+    memberType: {
+      type: new GraphQLNonNull(MemberType),
+      resolve: async (src, _, { prisma }) => {
+        return prisma.profile.findUnique({ where: { id: src.id } }).memberType();
+      },
+    },
   }),
 });
 
@@ -175,17 +195,17 @@ const QueryType = new GraphQLObjectType<unknown, GraphQLContext>({
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.post.findUnique({ where: { id: args.id } })|| null;
+        return (await prisma.post.findUnique({ where: { id: args.id } })) || null;
       },
     },
 
     user: {
-      type:  UserType ,
+      type: UserType,
       args: {
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.user.findUnique({ where: { id: args.id } })|| null;
+        return (await prisma.user.findUnique({ where: { id: args.id } })) || null;
       },
     },
 
@@ -195,7 +215,7 @@ const QueryType = new GraphQLObjectType<unknown, GraphQLContext>({
         id: { type: new GraphQLNonNull(UUIDType) },
       },
       resolve: async (_src, args, { prisma }) => {
-        return await prisma.profile.findUnique({ where: { id: args.id } })|| null;
+        return (await prisma.profile.findUnique({ where: { id: args.id } })) || null;
       },
     },
   }),
