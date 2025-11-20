@@ -102,8 +102,37 @@ export const UserType = new GraphQLObjectType<User, GraphQLContext>({
         });
       },
     },
-    userSubscribedTo: { type: new GraphQLNonNull(new GraphQLList(UserType)) },
-    subscribedToUser: { type: new GraphQLNonNull(new GraphQLList(UserType)) },
+    userSubscribedTo: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(UserType))),
+      resolve: async (src, _, { prisma }) => {
+        const subscribers = await prisma.subscribersOnAuthors.findMany({
+          where: { subscriberId: src.id },
+          select: { authorId: true },
+        });
+
+        const ids = subscribers.map((sub) => sub.authorId);
+
+        return prisma.user.findMany({
+          where: { id: { in: ids } },
+        });
+      },
+    },
+
+    subscribedToUser: {
+      type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(UserType))),
+      resolve: async (src, _, { prisma }) => {
+        const subscribers = await prisma.subscribersOnAuthors.findMany({
+          where: { authorId: src.id },
+          select: { subscriberId: true },
+        });
+
+        const ids = subscribers.map((sub) => sub.subscriberId);
+
+        return prisma.user.findMany({
+          where: { id: { in: ids } },
+        });
+      },
+    },
   }),
 });
 
