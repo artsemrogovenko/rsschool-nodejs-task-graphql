@@ -11,10 +11,9 @@ import {
 import type { GraphQLContext } from './types/myTypes.js';
 import { MemberTypeIdType, PostType, ProfileType, UserType } from './query.js';
 import { randomUUID } from 'node:crypto';
-import { UUIDType } from './types/uuid.js';
 
 export const CreateUserInput = new GraphQLInputObjectType({
-  name: 'CreateUser',
+  name: 'CreateUserInput',
   fields: () => ({
     name: { type: new GraphQLNonNull(GraphQLString) },
     balance: { type: new GraphQLNonNull(GraphQLFloat) },
@@ -22,17 +21,18 @@ export const CreateUserInput = new GraphQLInputObjectType({
 });
 
 export const CreateProfileInput = new GraphQLInputObjectType({
-  name: 'CreateProfile',
+  name: 'CreateProfileInput',
   fields: () => ({
     isMale: { type: new GraphQLNonNull(GraphQLBoolean) },
     yearOfBirth: { type: new GraphQLNonNull(GraphQLInt) },
-    memberType: { type: new GraphQLNonNull(MemberTypeIdType) },
+    memberTypeId: { type: new GraphQLNonNull(MemberTypeIdType) },
+    userId:{ type: new GraphQLNonNull(GraphQLString) },
   }),
 });
 
 
 export const CreatePostInput = new GraphQLInputObjectType({
-  name: 'CreatePost',
+  name: 'CreatePostInput',
   fields: () => ({
     title: { type: new GraphQLNonNull(GraphQLString) },
     content: { type: new GraphQLNonNull(GraphQLString) },
@@ -46,12 +46,12 @@ export const MutationType = new GraphQLObjectType<unknown, GraphQLContext>({
     createUser: {
       type: new GraphQLNonNull(UserType),
       args: {
-        input: { type: new GraphQLNonNull(CreateUserInput) },
+        dto: { type: new GraphQLNonNull(CreateUserInput) },
       },
-      resolve: async (_src, { input }: { input: Omit<User, 'id'> }, { prisma }) => {
+      resolve: async (_src, { dto }: { dto: Omit<User, 'id'> }, { prisma }) => {
         const user: User = {
           id: randomUUID(),
-          ...input,
+          ...dto,
         };
         const created = await prisma.user.create({
           data: user,
@@ -62,12 +62,12 @@ export const MutationType = new GraphQLObjectType<unknown, GraphQLContext>({
     createPost: {
       type: new GraphQLNonNull(PostType),
       args: {
-        input: { type: new GraphQLNonNull(CreatePostInput) },
+        dto: { type: new GraphQLNonNull(CreatePostInput) },
       },
-      resolve: async (_src, { input }: { input: Omit<Post, 'id'> }, { prisma }) => {
+      resolve: async (_src, { dto }: { dto: Omit<Post, 'id'> }, { prisma }) => {
         const post: Post = {
           id: randomUUID(),
-          ...input,
+          ...dto,
         };
         const created = await prisma.post.create({
           data:post,
@@ -78,12 +78,12 @@ export const MutationType = new GraphQLObjectType<unknown, GraphQLContext>({
     createProfile: {
       type: new GraphQLNonNull(ProfileType),
       args: {
-        input: { type: new GraphQLNonNull(CreateProfileInput) },
+        dto: { type: new GraphQLNonNull(CreateProfileInput) },
       },
-      resolve: async (_src, { input }: { input: Omit<Profile, 'id'> }, { prisma }) => {
+      resolve: async (_src, { dto }: { dto: Omit<Profile, 'id'> }, { prisma }) => {
         const profile: Profile = {
           id: randomUUID(),
-          ...input,
+          ...dto,
         };
         const created = await prisma.profile.create({
           data: profile,
