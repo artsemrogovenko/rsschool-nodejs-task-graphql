@@ -50,7 +50,8 @@ const ChangeUserInput = new GraphQLInputObjectType({
 const ChangeProfileInput = new GraphQLInputObjectType({
   name: 'ChangeProfileInput',
   fields: () => ({
-    isMale: { type: new GraphQLNonNull(GraphQLBoolean) },
+    isMale: { type: GraphQLBoolean },
+    userId: { type: GraphQLString },
   }),
 });
 
@@ -132,8 +133,6 @@ export const MutationType = new GraphQLObjectType<unknown, GraphQLContext>({
       type: UUIDType,
       args: { id: { type: UUIDType } },
       resolve: async (_, { id }, { prisma }) => {
-        await prisma.post.deleteMany({ where: { authorId: id } });
-        await prisma.profile.deleteMany({ where: { userId: id } });
         await prisma.user.delete({ where: { id: id } });
         return id;
       },
@@ -182,6 +181,33 @@ export const MutationType = new GraphQLObjectType<unknown, GraphQLContext>({
             id: id,
           },
           data: dto,
+        });
+      },
+    },
+
+    subscribeTo: {
+      type: UUIDType,
+      args: { userId: { type: UUIDType }, authorId: { type: UUIDType } },
+      resolve: async (_, { userId, authorId }, { prisma }) => {
+        await prisma.subscribersOnAuthors.create({
+          data: {
+            subscriberId: userId,
+            authorId: authorId,
+          },
+        });
+      },
+    },
+    unsubscribeFrom: {
+      type: UUIDType,
+      args: { userId: { type: UUIDType }, authorId: { type: UUIDType } },
+      resolve: async (_, { userId, authorId }, { prisma }) => {
+        await prisma.subscribersOnAuthors.delete({
+          where: {
+            subscriberId_authorId: {
+              subscriberId: userId,
+              authorId: authorId,
+            },
+          },
         });
       },
     },
